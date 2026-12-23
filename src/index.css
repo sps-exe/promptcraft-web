@@ -18,15 +18,9 @@
   --color-bg-elevated: #2A322D;
   --color-text: #FAF3E0;
   --color-text-secondary: #B8C4B8;
-  --color-text-muted: #6B7B6E;
+  --color-text-muted: #96A599;
   --color-border: rgba(91, 146, 121, 0.12);
   --color-border-hover: rgba(91, 146, 121, 0.25);
-}
-
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
 }
 
 html {
@@ -37,7 +31,7 @@ body {
   font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   background-color: #1A1E1C;
   color: var(--color-cream);
-  min-height: 100vh;
+  min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
@@ -458,4 +452,16 @@ input:focus {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+:is(button, a):focus-visible {
+  outline: 2px solid var(--color-green-light);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

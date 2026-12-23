@@ -1,103 +1,81 @@
-const SAVED_PROMPTS_KEY = 'promptcraft_saved_prompts';
-const STYLE_MEMORY_KEY = 'promptcraft_style_memory';
-const STYLE_MEMORY_ENABLED_KEY = 'promptcraft_style_memory_enabled';
-const API_KEY_STORAGE = 'promptcraft_api_key';
+// Everything PromptCraft remembers lives in this browser. Storage can be blocked, full or
+// edited by hand, so reading falls back to a default and writing reports whether it worked.
+const PROMPTS = 'promptcraft_saved_prompts';
+const STYLES = 'promptcraft_style_memory_map';
+const STYLES_ON = 'promptcraft_style_memory_enabled';
+const API_KEY = 'promptcraft_api_key';
 const MAX_SAVED_PROMPTS = 50;
 
-// ── Saved Prompts ──
-
-export function getSavedPrompts() {
-    try {
-        const data = localStorage.getItem(SAVED_PROMPTS_KEY);
-        return data ? JSON.parse(data) : [];
-    } catch {
-        return [];
-    }
+function read(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 
-export function savePrompt({ original, enhanced, mode, label }) {
-    const prompts = getSavedPrompts();
-    if (prompts.length >= MAX_SAVED_PROMPTS) {
-        return { success: false, error: `Maximum ${MAX_SAVED_PROMPTS} prompts reached. Please delete some old prompts.` };
-    }
+function readJson(key) {
+  try {
+    return JSON.parse(read(key));
+  } catch {
+    return null;
+  }
+}
 
-    const newPrompt = {
-        id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2),
-        original,
-        enhanced,
-        mode,
-        label: label || '',
-        timestamp: new Date().toISOString(),
-    };
+function write(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
-    prompts.unshift(newPrompt);
-    localStorage.setItem(SAVED_PROMPTS_KEY, JSON.stringify(prompts));
-    return { success: true, prompt: newPrompt };
+// ── Saved prompts ──
+
+export function getSavedPrompts() {
+  const prompts = readJson(PROMPTS);
+  if (!Array.isArray(prompts)) return [];
+  return prompts.filter((p) => p?.id && typeof p.original === 'string' && typeof p.enhanced === 'string');
+}
+
+export function savePrompt({ original, enhanced, mode }) {
+  const prompts = getSavedPrompts();
+  if (prompts.some((p) => p.original === original && p.enhanced === enhanced)) return { success: true };
+  if (prompts.length >= MAX_SAVED_PROMPTS) {
+    return { success: false, error: `You already have ${MAX_SAVED_PROMPTS} saved prompts. Delete one first.` };
+  }
+
+  const prompt = { id: crypto.randomUUID(), original, enhanced, mode, timestamp: new Date().toISOString() };
+  return write(PROMPTS, JSON.stringify([prompt, ...prompts]))
+    ? { success: true }
+    : { success: false, error: 'This browser would not save it. Its storage is full or blocked.' };
 }
 
 export function deletePrompt(id) {
-    const prompts = getSavedPrompts().filter(p => p.id !== id);
-    localStorage.setItem(SAVED_PROMPTS_KEY, JSON.stringify(prompts));
-    return prompts;
+  write(PROMPTS, JSON.stringify(getSavedPrompts().filter((p) => p.id !== id)));
+  return getSavedPrompts();
 }
 
-export function updatePromptLabel(id, label) {
-    const prompts = getSavedPrompts().map(p =>
-        p.id === id ? { ...p, label } : p
-    );
-    localStorage.setItem(SAVED_PROMPTS_KEY, JSON.stringify(prompts));
-    return prompts;
-}
+// ── Style memory: { mode: style } ──
 
-// ── Style Memory ──
-
-const STYLE_MEMORY_MAP_KEY = 'promptcraft_style_memory_map';
-
-export function getStyleMemory() {
-    return localStorage.getItem(STYLE_MEMORY_KEY) || '';
-}
-
-export function setStyleMemory(style) {
-    localStorage.setItem(STYLE_MEMORY_KEY, style);
-}
-
-// Per-mode style memory (stored as a JSON map { mode: style })
-export function getStyleMemoryForMode(mode) {
-    try {
-        const map = JSON.parse(localStorage.getItem(STYLE_MEMORY_MAP_KEY) || '{}');
-        return map[mode] || '';
-    } catch { return ''; }
+export function getAllStyleMemories() {
+  const styles = readJson(STYLES);
+  if (!styles || typeof styles !== 'object') return {};
+  return Object.fromEntries(Object.entries(styles).filter(([, style]) => typeof style === 'string'));
 }
 
 export function setStyleMemoryForMode(mode, style) {
-    try {
-        const map = JSON.parse(localStorage.getItem(STYLE_MEMORY_MAP_KEY) || '{}');
-        if (style) { map[mode] = style; } else { delete map[mode]; }
-        localStorage.setItem(STYLE_MEMORY_MAP_KEY, JSON.stringify(map));
-    } catch { /* ignore */ }
+  const styles = getAllStyleMemories();
+  if (style) styles[mode] = style;
+  else delete styles[mode];
+  write(STYLES, JSON.stringify(styles));
 }
 
-export function getAllStyleMemories() {
-    try {
-        return JSON.parse(localStorage.getItem(STYLE_MEMORY_MAP_KEY) || '{}');
-    } catch { return {}; }
-}
+export const isStyleMemoryEnabled = () => read(STYLES_ON) === 'true';
+export const setStyleMemoryEnabled = (enabled) => write(STYLES_ON, String(enabled));
 
-export function isStyleMemoryEnabled() {
-    const val = localStorage.getItem(STYLE_MEMORY_ENABLED_KEY);
-    return val === null ? false : val === 'true';
-}
+// ── API key ──
 
-export function setStyleMemoryEnabled(enabled) {
-    localStorage.setItem(STYLE_MEMORY_ENABLED_KEY, String(enabled));
-}
-
-// ── API Key ──
-
-export function getApiKey() {
-    return localStorage.getItem(API_KEY_STORAGE) || '';
-}
-
-export function setApiKey(key) {
-    localStorage.setItem(API_KEY_STORAGE, key);
-}
+export const getApiKey = () => read(API_KEY) || '';
+export const setApiKey = (key) => write(API_KEY, key);

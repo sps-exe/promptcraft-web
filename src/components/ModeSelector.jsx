@@ -1,15 +1,23 @@
-import { useState } from 'react';
-import { MODES } from '../config/systemPrompts';
+import { useEffect, useState } from 'react';
+import { MODES } from '../enhancer';
 
 export default function ModeSelector({ selectedMode, onModeChange }) {
     const [isOpen, setIsOpen] = useState(false);
     const current = MODES.find(m => m.id === selectedMode) || MODES[0];
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKeyDown = (event) => event.key === 'Escape' && setIsOpen(false);
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [isOpen]);
 
     return (
         <div className="relative">
             {/* Unified Dropdown */}
             <button
                 onClick={() => setIsOpen(!isOpen)}
+                aria-expanded={isOpen}
                 className="flex items-center gap-2 px-4 py-2.5 rounded-xl pill-active transition-all"
             >
                 <span className="text-base lg:text-lg">{current.icon}</span>

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { MODES } from '../config/systemPrompts';
+import { MODES } from '../enhancer';
 
 const getModeInfo = (modeId) => MODES.find(m => m.id === modeId) || { icon: '💬', label: modeId };
 
-const formatDate = (ts, now) => {
-    const diff = now - new Date(ts);
+const formatDate = (ts) => {
+    const diff = Date.now() - new Date(ts);
     if (diff < 60000) return 'just now';
     if (diff < 3600000) return `${Math.floor(diff / 60000)}m`;
     if (diff < 86400000) return `${Math.floor(diff / 3600000)}h`;
@@ -14,13 +14,7 @@ const formatDate = (ts, now) => {
 function PromptCard({ p, onDelete, copiedId, onCopy, isRecent = false }) {
     const [open, setOpen] = useState(false);
     const mode = getModeInfo(p.mode);
-    const now = Date.now();
-
-    const handleCopyMarkdown = async () => {
-        const md = `## Original\n${p.original}\n\n## Enhanced\n${p.enhanced}`;
-        try { await navigator.clipboard.writeText(md); } catch { /* ignore */ }
-        onCopy(p.id + '-md');
-    };
+    const copyLabel = (key, label) => ({ [key]: '✓ Copied!', [`${key}-failed`]: 'Could not copy' }[copiedId] || label);
 
     return (
         <div className={`rounded-2xl border transition-all ${isRecent
@@ -32,32 +26,32 @@ function PromptCard({ p, onDelete, copiedId, onCopy, isRecent = false }) {
                 <div className="flex-1 min-w-0">
                     <p className="text-[15px] text-cream/90 line-clamp-2 leading-snug font-medium pb-1">{p.label || p.original}</p>
                     <div className="flex gap-2.5 mt-1.5 opacity-80">
-                        <span className="text-[11px] text-text-muted/60 font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-[rgba(0,0,0,0.2)]">{mode.label}</span>
-                        <span className="text-[11px] text-text-muted/40 py-0.5">{formatDate(p.timestamp, now)}</span>
+                        <span className="text-[11px] text-text-muted font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-[rgba(0,0,0,0.2)]">{mode.label}</span>
+                        <span className="text-[11px] text-text-muted py-0.5">{formatDate(p.timestamp)}</span>
                         {isRecent && <span className="text-[10px] text-amber-400/50 py-0.5 font-bold">RECENT</span>}
                     </div>
                 </div>
-                <svg className={`w-4 h-4 text-text-muted/40 transition-transform flex-shrink-0 ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                <svg className={`w-4 h-4 text-text-muted transition-transform flex-shrink-0 ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
             </button>
             {open && (
                 <div className="px-4 pb-4 sm:px-5 sm:pb-5 animate-fade-in border-t border-[rgba(91,146,121,0.05)] pt-4 mt-1">
                     <div className="p-3.5 rounded-xl bg-[rgba(0,0,0,0.15)] mb-3">
-                        <p className="text-[10px] text-text-muted/50 font-bold uppercase tracking-[0.15em] mb-1.5">Original</p>
-                        <p className="text-[14px] text-text-secondary/80 leading-relaxed font-light">{p.original}</p>
+                        <p className="text-[10px] text-text-muted font-bold uppercase tracking-[0.15em] mb-1.5">Original</p>
+                        <p className="text-[14px] text-text-secondary/80 leading-relaxed font-light whitespace-pre-wrap wrap-anywhere">{p.original}</p>
                     </div>
                     <div className="p-4 rounded-xl bg-[rgba(91,146,121,0.04)] border border-[rgba(91,146,121,0.08)]">
                         <p className="text-[10px] text-green-accent/60 font-bold uppercase tracking-[0.15em] mb-1.5">Enhanced</p>
-                        <p className="text-[15px] text-cream/90 leading-relaxed">{p.enhanced}</p>
+                        <p className="text-[15px] text-cream/90 leading-relaxed whitespace-pre-wrap wrap-anywhere">{p.enhanced}</p>
                     </div>
                     <div className="flex gap-2.5 mt-4">
                         <button onClick={() => onCopy(p.id)} className="flex-1 py-2.5 rounded-xl text-[13px] font-bold bg-[rgba(91,146,121,0.08)] text-text-secondary hover:text-green-light hover:bg-[rgba(91,146,121,0.15)] transition-all cursor-pointer">
-                            {copiedId === p.id ? '✓ Copied!' : '⎘ Copy'}
+                            {copyLabel(p.id, '⎘ Copy')}
                         </button>
-                        <button onClick={handleCopyMarkdown} className="flex-1 py-2.5 rounded-xl text-[13px] font-bold bg-[rgba(91,146,121,0.04)] text-text-secondary hover:text-cream hover:bg-[rgba(91,146,121,0.1)] transition-all cursor-pointer">
-                            {copiedId === p.id + '-md' ? '✓ Copied!' : '⌥ Markdown'}
+                        <button onClick={() => onCopy(p.id + '-md')} className="flex-1 py-2.5 rounded-xl text-[13px] font-bold bg-[rgba(91,146,121,0.04)] text-text-secondary hover:text-cream hover:bg-[rgba(91,146,121,0.1)] transition-all cursor-pointer">
+                            {copyLabel(p.id + '-md', '⌥ Markdown')}
                         </button>
                         {!isRecent && (
-                            <button onClick={() => onDelete(p.id)} className="px-4 py-2.5 rounded-xl text-[13px] font-bold text-text-muted hover:text-red-400 hover:bg-[rgba(239,68,68,0.05)] transition-all cursor-pointer">✕</button>
+                            <button onClick={() => onDelete(p.id)} aria-label="Delete" className="px-4 py-2.5 rounded-xl text-[13px] font-bold text-text-muted hover:text-red-400 hover:bg-[rgba(239,68,68,0.05)] transition-all cursor-pointer">✕</button>
                         )}
                     </div>
                 </div>
@@ -76,8 +70,8 @@ export default function SavedPrompts({ prompts, recentHistory, onDelete }) {
         const text = idKey.endsWith('-md')
             ? `## Original\n${p.original}\n\n## Enhanced\n${p.enhanced}`
             : p.enhanced;
-        try { await navigator.clipboard.writeText(text); } catch { /* ignore */ }
-        setCopiedId(idKey);
+        const copied = await navigator.clipboard.writeText(text).then(() => true, () => false);
+        setCopiedId(copied ? idKey : `${idKey}-failed`);
         setTimeout(() => setCopiedId(null), 2000);
     };
 
@@ -92,7 +86,7 @@ export default function SavedPrompts({ prompts, recentHistory, onDelete }) {
                     onClick={() => setTab('saved')}
                     className={`flex-1 py-2.5 rounded-xl text-[13px] font-bold transition-all cursor-pointer ${tab === 'saved'
                             ? 'bg-[rgba(91,146,121,0.15)] text-green-light border border-[rgba(91,146,121,0.25)]'
-                            : 'text-text-muted/60 hover:text-cream'
+                            : 'text-text-muted hover:text-cream'
                         }`}
                 >
                     ◈ Saved {prompts.length > 0 && <span className="ml-1 opacity-60">({prompts.length})</span>}
@@ -101,7 +95,7 @@ export default function SavedPrompts({ prompts, recentHistory, onDelete }) {
                     onClick={() => setTab('recent')}
                     className={`flex-1 py-2.5 rounded-xl text-[13px] font-bold transition-all cursor-pointer relative ${tab === 'recent'
                             ? 'bg-[rgba(91,146,121,0.15)] text-green-light border border-[rgba(91,146,121,0.25)]'
-                            : 'text-text-muted/60 hover:text-cream'
+                            : 'text-text-muted hover:text-cream'
                         }`}
                 >
                     ◷ Recent {hasRecent && <span className="ml-1 opacity-60">({recentHistory.length})</span>}
@@ -115,14 +109,14 @@ export default function SavedPrompts({ prompts, recentHistory, onDelete }) {
             {activeList.length === 0 ? (
                 <div className="text-center py-12 px-4">
                     <span className="text-3xl block mb-3 opacity-15">{tab === 'recent' ? '◷' : '◇'}</span>
-                    <p className="text-[14px] text-text-muted/50">{tab === 'recent' ? 'No recent runs yet' : 'No saved prompts yet'}</p>
-                    <p className="text-[12px] text-text-muted/30 mt-1">{tab === 'recent' ? 'Enhance a prompt to see it here' : 'Enhance a prompt and click Save'}</p>
+                    <p className="text-[14px] text-text-muted">{tab === 'recent' ? 'No recent runs yet' : 'No saved prompts yet'}</p>
+                    <p className="text-[12px] text-text-muted mt-1">{tab === 'recent' ? 'Enhance a prompt to see it here' : 'Enhance a prompt and click Save'}</p>
                 </div>
             ) : (
                 <div className="space-y-3">
                     {tab === 'saved' && (
                         <div className="flex justify-between items-center mb-1">
-                            <span className="text-[12px] font-mono text-text-muted/50">{prompts.length} / 50 saved</span>
+                            <span className="text-[12px] font-mono text-text-muted">{prompts.length} / 50 saved</span>
                         </div>
                     )}
                     {activeList.map(p => (
