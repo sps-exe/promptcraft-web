@@ -1,137 +1,61 @@
-# PromptCraft Elite ✦
+# PromptCraft
 
-> **A production-grade AI prompt engineering system.**  
-> Turn raw ideas into precision-engineered prompts in one click.
+Paste a rough prompt, get a clear one. It works for ChatGPT, Claude, Midjourney or any other AI tool.
 
-![Stack](https://img.shields.io/badge/React-Vite-61DAFB?style=flat&logo=react) ![Groq](https://img.shields.io/badge/Groq-LLaMA%203.3%2070B-orange?style=flat) ![License](https://img.shields.io/badge/license-MIT-green?style=flat)
+**[Try it live](https://sps-exe.github.io/promptcraft-web/)** (the examples work without a key)
 
----
+![A short prompt on the left, and the improved version with its changes marked on the right](docs/app.webp)
 
-## What It Does
+## Why I built it
 
-PromptCraft Elite is an intelligent prompt enhancer with a 9-layer enhancement pipeline. It doesn't just "rewrite" prompts — it classifies intent, selects the optimal mode, applies mode-specific constraints, and runs internal validation before output.
+Most weak AI answers start with a weak question. People type five words and leave out who it is for, how long it should be and what matters. PromptCraft fills in that shape without changing what you asked for, and shows you exactly what it added so you learn to do it yourself.
 
----
+Want it inside the chat itself? Use the [browser extension](https://github.com/sps-exe/promptcraft-extension).
 
-## Features
+## What it does
 
-### 🧠 Intelligent Pipeline
-```
-User Prompt
-→ Missing Document Interceptor (JS hard block)
-→ Multi-Task Collision Detector (JS hard block)
-→ Injection Resistance Check
-→ Intent Classifier (Micro-Intent Heuristics)
-→ Mode Router (8 modes)
-→ Constraint Injector
-→ Anti-Hallucination Guard
-→ Adaptive Intelligence Layer
-→ Precision Layer
-→ SESA v1.0 (Self-Evaluation & Stability Assurance)
-→ SMP Hard Cap (60-token JS enforcement)
-→ Token Inflation Guard (15x cap)
-→ Final Output
-```
+- **Detects the kind of prompt**: image, video, code, writing, explanation, email, role-play or general. You can also choose.
+- **Shows what changed**, word by word.
+- **Remembers your style** for each kind, such as "dark and cinematic" for images.
+- **Keeps a library** of up to 50 saved prompts and, until you close the page, your last 10 results.
 
-### 🎯 8 Enhancement Modes
-| Mode | Best For | Temp |
-|---|---|---|
-| **Auto** | Detects intent automatically | — |
-| **Code** | Python, JS, algorithms | 0.2 |
-| **Image** | Midjourney, DALL-E, Stable Diffusion | 0.75 |
-| **Writing** | Creative, fiction, poetry | 0.9 |
-| **Email** | Professional correspondence | 0.4 |
-| **Analytical** | Research, analysis, reports | 0.3 |
-| **Video** | Sora, RunwayML prompts | 0.75 |
-| **Persona** | Character/role-play instructions | 0.7 |
-| **Chat** | General conversation | 0.6 |
+## How it works
 
-### 🔒 Hardening Features
-- **Missing Document Interceptor** — Blocks `"improve this X"` without content. No hallucination.
-- **Multi-Task Collision Detector** — Detects chained requests and asks for clarification.
-- **SMP Hard Cap** — Short/ambiguous prompts are hard-capped at 60 tokens via JavaScript.
-- **Token Inflation Guard** — Prompts under 10 words are capped at 15× expansion with auto-compression.
-- **Reprocessing Stabilizer** — Already-structured inputs switch to compression-only mode.
+It is a React app with no server. Your prompt goes straight from your browser to [Groq](https://groq.com), using your own free key.
 
-### ✨ UX Features
-- **Real-time streaming** — See the prompt being built word by word
-- **Word-level diff view** — Green = added, red = removed, side-by-side comparison
-- **Quality score badge** — Mode, word count, expansion % shown after each run
-- **Per-mode Style Memory** — Save a different aesthetic per mode (e.g., "dark cinematic" for image, "formal" for email)
-- **Recent history** — Last 10 runs auto-logged without saving
-- **Copy as Markdown** — Export original + enhanced as a clean `.md` block
-- **⌘+Enter shortcut** — Keyboard-native workflow
-- **Fallback model** — Auto-switches to `llama-3.1-8b-instant` on rate limit
+- **It improves, it does not answer.** The prompt is sent as marked material to rewrite, so "explain gravity" comes back as a better question, not as a physics lesson.
+- **It does not invent.** Missing facts become placeholders such as `[paste your essay here]`.
+- **It says when something went wrong.** If the main model is busy, a smaller one takes over. A result that was cut off is never shown as finished.
 
----
+## Run it
 
-## Setup
-
-### Prerequisites
-- Node.js 18+
-- A free [Groq API key](https://console.groq.com)
-
-### Install
+You need Node 22.12 or newer.
 
 ```bash
-git clone https://github.com/yourusername/promptcraft-elite
-cd promptcraft-elite
+git clone https://github.com/sps-exe/promptcraft-web.git
+cd promptcraft-web
 npm install
+npm run dev
 ```
 
-### Configure
+Open Settings in the app and paste a free [Groq API key](https://console.groq.com/keys). It is stored in your browser only.
 
-```bash
-# Option 1: .env file (recommended)
-echo "VITE_GROQ_API_KEY=your_key_here" > .env
+`npm test` runs the tests. They cover the mode detection, the request, streaming and error handling.
 
-# Option 2: Add key in the app settings panel (gear icon)
-```
-
-### Run
-
-```bash
-npm run dev       # Development server at http://localhost:5173
-npm run build     # Production build
-```
-
----
-
-## Architecture
+## Project layout
 
 ```
-src/
-├── services/
-│   ├── groqService.js        # API client, streaming, fallback, post-processing
-│   ├── promptEngine.js       # JS interceptors, system prompt assembly
-│   ├── intentClassifier.js   # Mode detection + Micro-Intent Heuristics
-│   └── storageService.js     # localStorage (prompts, style memory, API key)
-├── config/
-│   └── systemPrompts.js      # All LLM instruction layers (SESA, Precision, AIL...)
-└── components/
-    ├── PromptEditor.jsx       # Input with Cmd+Enter
-    ├── EnhancedOutput.jsx     # Output with quality badge + diff toggle
-    ├── DiffView.jsx           # Word-level LCS diff visualization
-    ├── ModeSelector.jsx       # Mode pills
-    ├── StyleMemory.jsx        # Per-mode style persistence
-    ├── SavedPrompts.jsx       # Saved + Recent tabs with markdown export
-    └── SettingsPanel.jsx      # API key management
+src/enhancer.js      modes, instructions and the Groq request (shared with the extension)
+src/App.jsx          the page and its state
+src/components/      editor, result, comparison, library, settings
+src/examples.js      the examples shown without a key
+src/services/        saved prompts, styles and key in local storage
+tests/               tests for the enhancer
 ```
 
----
+## Known limits
 
-## Models Used
+- Mode detection looks for keywords, so an unusual prompt may need the mode picked by hand.
+- Your library lives in one browser. Clearing its data removes it.
 
-| Purpose | Model |
-|---|---|
-| Primary enhancement | `llama-3.3-70b-versatile` |
-| Fallback (rate limit) | `llama-3.1-8b-instant` |
-| Compression passes | `llama-3.1-8b-instant` |
-
-All via [Groq](https://groq.com) — free tier is sufficient for personal use.
-
----
-
-## License
-
-MIT — free to use, modify, and deploy.
+Built by [Shaurya Pratap Singh](https://github.com/sps-exe).
