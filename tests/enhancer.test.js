@@ -35,14 +35,26 @@ test('picks a sensible mode', () => {
     'write a story about a video game developer': 'writing',
     'what should i react to in an argument': 'chat',
     'how to take better photos with my phone': 'chat',
-    'write content for my website': 'writing'
+    'write content for my website': 'writing',
+    'make a reel about tea': 'video',
+    'resume for internship': 'writing',
+    'resume the download in python': 'code',
+    'mujhe python seekhna hai': 'analytical',
+    'i want to learn python': 'analytical',
+    'make an app to learn spanish': 'code',
+    'ek kahani likho barish par': 'writing',
+    'ek app banao': 'code',
+    'thumbnail for my youtube video': 'image',
+    'मुझे एक कविता लिखो।': 'writing',
+    'मुझे बिल्ली की तस्वीर बनाओ': 'image',
+    'ब्लैक होल क्या है, समझाओ': 'analytical'
   };
   for (const [prompt, mode] of Object.entries(cases)) assert.equal(detectMode(prompt), mode, prompt);
 });
 
 test('every mode has what the app needs', () => {
   for (const mode of MODES) {
-    assert.ok(mode.label && mode.icon && mode.description, mode.id);
+    assert.ok(mode.label && mode.description, mode.id);
     if (mode.id !== 'auto') assert.equal(typeof mode.temperature, 'number', mode.id);
   }
 });
