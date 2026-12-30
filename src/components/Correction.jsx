@@ -28,7 +28,9 @@ export default function Correction({ result, isLoading, example, rubbedOut, onRu
         </div>
         <div className="written">
           <p dir="auto" className="hand">
-            {parts.map(({ type, text }, i) => {
+            {parts.map(({ type, text: raw }, i) => {
+              // Each line is its own paragraph, so its closing line break would show as a blank line.
+              const text = i === parts.length - 1 ? raw.replace(/\n$/, '') : raw;
               if (type === 'added') return <ins key={i}>{text}</ins>;
               if (type === 'removed') return <del key={i}>{text}</del>;
               return <span key={i}>{text}</span>;

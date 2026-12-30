@@ -71,3 +71,16 @@ test('very long prompts skip the comparison', () => {
   assert.equal(canCompare('word '.repeat(3000), 'word '.repeat(3000)), false);
   assert.equal(canCompare('short', 'also short'), true);
 });
+
+test('filled gaps are not asked again, and code keeps its shape', () => {
+  for (const [kind, line] of [['email', 'The facts are fever, 5 May.'], ['chat', 'Give it to me as a single paragraph.'], ['image', 'Show it from the front.'], ['image', 'Make it look like a comic.'], ['code', 'Use Scala.']]) {
+    const asked = (text) => findMissing(text, kind).length;
+    assert.equal(asked(`do this\n${line}`), asked('do this') - 1, line);
+  }
+  const code = 'fix this python code:\ndef f(x):\n    return x/0';
+  assert.ok(addBlanks(code, 'code').startsWith(`${code}\n`));
+  assert.equal(addBlanks('open https://example.com/page', 'chat').split('\n')[0], 'open https://example.com/page');
+  const lines = correct(code, code, 'code').map((line) => line.parts.map((part) => part.text).join(''));
+  assert.ok(lines[2].startsWith('    return'));
+  assert.ok(lines.every((line) => !line.endsWith('\n\n')));
+});

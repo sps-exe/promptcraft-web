@@ -1,5 +1,6 @@
 // The questions a teacher would write in the margin of a short prompt. Each one knows the words
 // that answer it (`sign`), why it matters, and a line with a gap for people without a key.
+// A sign also matches its own line once the gap has been filled in, so it is not asked twice.
 // shortcut: signs are plain keywords, so an unusual wording can miss its note.
 export const NOTES = {
   who: {
@@ -35,12 +36,12 @@ export const NOTES = {
   form: {
     ask: 'in what form?', blank: 'Give it to me as [a list, a table, a short text].',
     why: 'Or you get whatever shape the AI likes.',
-    sign: /\b(lists?|bullets?|table|headings?|steps?|numbered|json|structure|format|sections?|outline)\b/i
+    sign: /\b(lists?|bullets?|table|headings?|steps?|numbered|json|structure|format|sections?|outline)\b|\bgive it to me as (?!\[)/i
   },
   facts: {
     ask: 'which facts?', blank: 'The facts are [names, dates, reason].',
     why: 'Only you know these. A gap is better than a made-up detail.',
-    sign: /\[[^\]]+\]/
+    sign: /\[[^\]]+\]|\bthe facts are (?!\[)/i
   },
   look: {
     ask: 'what does it look like?', blank: 'It looks like this: [colour, clothes, age].',
@@ -50,7 +51,7 @@ export const NOTES = {
   view: {
     ask: 'seen from where?', blank: 'Show it [close up, from far away, from above].',
     why: 'Or the subject just stands in the middle.',
-    sign: /\b(close[- ]?up|far away|wide|above|below|beside|camera|angle|foreground|floating|shot)\b/i
+    sign: /\b(close[- ]?up|far away|wide|above|below|beside|camera|angle|foreground|floating|shot)\b|\bshow it (?!\[)/i
   },
   place: {
     ask: 'what is around it?', blank: 'Around it there is [place, background].',
@@ -65,7 +66,7 @@ export const NOTES = {
   style: {
     ask: 'painting or photo?', blank: 'Make it look like [a photo, a painting, a cartoon].',
     why: 'Leave it open and the AI picks by chance.',
-    sign: /\b(paint\w*|photo\w*|illustration|style|watercolou?r|render|sketch|cartoon|drawing|cinematic)\b/i
+    sign: /\b(paint\w*|photo\w*|illustration|style|watercolou?r|render|sketch|cartoon|drawing|cinematic)\b|\bmake it look like (?!\[)/i
   },
   motion: {
     ask: 'what moves?', blank: 'What moves: [the subject, the camera].',
@@ -75,7 +76,7 @@ export const NOTES = {
   language: {
     ask: 'in which language?', blank: 'Use [programming language].',
     why: 'Or it guesses, and the code may not fit your project.',
-    sign: /\b(python|javascript|typescript|java|react|html|css|sql|php|go|rust|kotlin|swift|excel|bash)\b|\bc(?:\+\+|#)|\buse \[prog/i
+    sign: /\b(python|javascript|typescript|java|react|html|css|sql|php|go|rust|kotlin|swift|excel|bash)\b|\bc(?:\+\+|#)|\buse \[prog|(?:^|\n)use (?!an? |the )\S/i
   },
   inout: {
     ask: 'what goes in and out?', blank: 'It gets [input] and gives back [output].',
@@ -109,10 +110,15 @@ const FOR_KIND = {
 export const findMissing = (prompt, kind) => FOR_KIND[kind].filter((id) => !NOTES[id].sign.test(prompt));
 
 /** Works without any AI: the prompt plus one line with a gap for each missing answer. */
-export const addBlanks = (prompt, kind) => [
-  prompt.trim().replace(/[\p{L}\p{M}\p{N}]$/u, '$&.'),   // only after a word: code and "।" stay as they are
-  ...findMissing(prompt, kind).map((id) => NOTES[id].blank)
-].join('\n');
+export const addBlanks = (prompt, kind) => {
+  const text = prompt.trim();
+  // Only after a plain sentence: a dot would break code or a web address, and "।" already ends one.
+  const plain = kind !== 'code' && !text.includes('\n') && !text.split(/\s+/).at(-1).includes('/');
+  return [
+    plain ? text.replace(/[\p{L}\p{M}\p{N}]$/u, '$&.') : text,
+    ...findMissing(text, kind).map((id) => NOTES[id].blank)
+  ].join('\n');
+};
 
 const GAPS = Object.values(NOTES).flatMap(({ blank }) => blank.match(/\[[^\]]+\]/g));
 
@@ -152,13 +158,17 @@ export function correct(original, enhanced, kind) {
   };
   let i = 0;
   let j = 0;
+  let indent = ''; // spaces that open the next line, as in code
   while (i < a.length || j < b.length) {
     const same = i < a.length && j < b.length && a[i] === b[j];
     if (!same && i < a.length && (j >= b.length || common[i + 1][j] >= common[i][j + 1])) {
       add('removed', `${before[i++].trim()} `);
       continue;
     }
-    add(same ? 'same' : 'added', after[j]);
+    // The line break itself is the new line on screen, and what follows it belongs to the next one.
+    const next = /(?<=\n)[ \t]+$/.exec(after[j]);
+    add(same ? 'same' : 'added', indent + (next ? after[j].slice(0, next.index) : after[j]));
+    indent = next?.[0] ?? '';
     if (same) i++;
     if (endsLine(after[j++]) && j < b.length) lines.push({ parts: [], notes: [] });
   }

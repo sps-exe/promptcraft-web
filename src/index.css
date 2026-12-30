@@ -227,3 +227,8 @@ dialog::backdrop { background: #24272EB3; }
   .slip { margin-left: 0; padding: 16px; }
   .trouble { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
+
+/* The smallest phones: the pen drops below so the Kind menu can be read. */
+@media (max-width: 360px) {
+  .controls { flex-wrap: wrap; }
+}
